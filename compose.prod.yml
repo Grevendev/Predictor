@@ -6,6 +6,16 @@ services:
     image: ${DOCKER_USERNAME}/predictor-backend:latest
     container_name: predictor_api_prod
     restart: always
+    # Healthy when the API's /health answers 200 (Python's urllib: the image has no curl or wget).
+    # Checked every 2 s while starting: Traefik routes nothing to the container until its first
+    # check passes.
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     env_file:
       - ./backend/.env
     environment:
@@ -49,6 +59,14 @@ services:
     image: ${DOCKER_USERNAME}/predictor-frontend:latest
     container_name: predictor_ui_prod
     restart: always
+    # Healthy when nginx serves the app; every 2 s while starting, as above.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
     depends_on:
       - backend
     networks:
