@@ -19,4 +19,8 @@ services:
       - "traefik.http.routers.predictor-ui.entrypoints=websecure"
       - "traefik.http.routers.predictor-ui.tls.certresolver=${CERT_RESOLVER:-myresolver}"
       - "traefik.http.routers.predictor-ui.priority=1000"
+      # Content-Security-Policy: everything from this site only (the app, its API under
+      # /predictor/api, SVG charts). Tried in Chrome against the live page: no violations.
+      - "traefik.http.routers.predictor-ui.middlewares=predictor-csp"
+      - "traefik.http.middlewares.predictor-csp.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - "traefik.http.services.predictor-ui.loadbalancer.server.port=80"
